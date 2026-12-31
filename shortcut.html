@@ -1,0 +1,22 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>iPhone 日期摘要 · 拾光</title><link rel="stylesheet" href="style.css"><body><main><a href="./">← 返回拾光</a><section class="hero"><p class="eyebrow">IPHONE · 每月一个小文件</p><h1>照片留在手机，<br>只带日期来。</h1><p>以下是待 iPhone 真机确认的手动搭建配方。CSV 为合成样例，不是真实快捷指令导出；当前没有已签名安装包。</p></section><section class="panel"><h2>推荐：按月查找，按拍摄日期分组</h2>
+<p>这是一份待真机验证的具体搭建配方。一次运行一个月；十二次后在网页多选十二个 CSV。验收时先给 Find Photos 增加“相簿是 拾光合成测试”条件，只访问授权合成相册；只有用户明确授权年度图库统计后才移除此条件。不导出图像，按日期分组，可处理查找边界包含下月零点的情况。动作名可能随系统语言和版本变化。</p><ol>
+<li>新建“拾光月度日期”。添加“询问输入”(Ask for Input)，类型“日期与时间”，提示“选目标月份第一天 00:00”，设变量 <b>月首</b>。选公历 1 日零时。这里不改变系统设置。</li>
+<li>“调整日期”(Adjust Date)：月首 加 <b>1 月</b>，设 <b>月末</b>。“格式化日期”(Format Date)：月首，自定 <code>yyyy</code>，设 <b>年份</b>；再格式化月首为 <code>yyyy-MM</code>，设 <b>批次</b>。区域选择英语（美国），先核对是公历数字。手机时区须在各批次间保持一致。</li>
+<li>“词典”(Dictionary) 新建空词典，“设定变量”(Set Variable) 命名 <b>日计数</b>。</li>
+<li>“查找照片”(Find Photos)，匹配<b>所有</b>条件：<b>拍摄日期 / Date Taken 在 月首 和 月末 之间</b>；<b>媒体类型 / Media Type 是 图像 / Image</b>。<b>限制关闭</b>，排序可设拍摄日期升序。筛选日期长按选择魔法变量，不能留固定值。</li>
+<li>“重复每一项”(Repeat with Each)，输入明确选 查找到的照片。在循环中从 重复项目 魔法变量属性选 <b>拍摄日期 / Date Taken</b>；若界面不提供属性，用“获取图像的详细信息”(Get Details of Images)，详细信息选 拍摄日期，输入 重复项目。设 <b>拍摄日期</b>。不要选 创建日期 或 当前日期。</li>
+<li>格式化 拍摄日期，格式 <code>yyyy-MM</code>，区域同上，设 <b>照片月份</b>。“如果”(If) 照片月份 等于 批次，才执行下面 7–9 步。这样排除查找结果可能包含的下月零点。</li>
+<li>格式化 拍摄日期 为 <code>yyyy-MM-dd</code>，设 <b>日期键</b>。“获取词典值”(Get Dictionary Value)：在 日计数 中获取 日期键 的值，设 <b>旧值</b>。</li>
+<li>“如果 旧值 没有任何值”：添加“数字”(Number) 0，设 <b>基数</b>；“否则”：设 基数 为 旧值。结束此 If。“计算”(Calculate)：基数 + 1，设 <b>新值</b>。</li>
+<li>“设定词典值”(Set Dictionary Value)：在 日计数 中把 日期键 设为 新值。将该动作输出重新“设定变量 日计数”。必须重新赋值。结束月份 If，结束逐张 Repeat。</li>
+<li>获取 日计数 的 <b>所有键 / All Keys</b>。“重复每一项”这些键：在 日计数 获取 重复项目 的值；“文本”(Text) <code>[重复项目],[词典值]</code>；“添加到变量”(Add to Variable) <b>行列表</b>。此前不要使用 行列表，首次添加自动创建。</li>
+<li>“合并文本”(Combine Text)：行列表 以“新行”连接，设 <b>数据行</b>。新“文本”三部分：第一行 <code>plog-h4-v1,[年份],local,[批次]</code>；第二行 <code>date,count</code>；第三行插入 数据行。所有方括号用魔法变量替换。</li>
+<li>“设定名称”(Set Name)：文本命名 <code>plog-[批次].csv</code>。“存储文件”(Save File)，打开“询问存储位置”，选“我的 iPhone”或可访问的 iCloud Drive。接“快速查看”(Quick Look)检查行数与内容；空月份不要导入，本解析器拒绝零行文件。</li>
+</ol><p>每张照片通常只取日期属性，但系统内部是否触发云下载不由网页控制。先以 500–1,000 张试跑；超时则按不重叠自然日拆分。不要把同一天拆成两个文件，网页会拒绝重叠日期。Live Photo 应按一个照片资产计数，连拍/隐藏/共享图库是否包含须真机核对。</p></section>
+<section class="panel"><h2>可选：一次查找当年</h2><p>若小月份已通过，可把第 1 步的起点设为当年 1 月 1 日 00:00，第 2 步改加 1 年，批次改 <code>yyyy</code> 并在 header 中加固定 <code>-all</code> 后缀。第 6 步把照片的 <code>yyyy</code> 与 年份 比较，其余按天聚合同上。这样一次得到最多 366 行年度摘要；大图库更容易卡顿或被系统终止，推荐月度方案。禁止同时导入年度文件和月度文件，它们日期重叠。</p><p>不采用“每天查询至 23:59:59 然后计数”的捷径，以免漏掉最后一秒内亚秒照片。这里按照片日期归组，不将每日数量转换成面孔、颜色或地点信息。</p></section>
+<section class="panel"><h2>文件交给网页的闭环</h2><ol><li>在 Safari 打开此站，点“导入摘要文件”→“选取文件 / 浏览”，选刚才 CSV。可以多选十二个月文件，网页校验后合计。</li><li>微信中尝试同一按钮；若只提供照片或入口失败，从右上角菜单在 Safari 打开同一 URL，再选文件。Safari 是推荐闭环，微信文件入口待真机验证。</li><li>“分享 CSV 给 Safari”不会自动填入网页文件输入。这里使用“存储文件→网页选取文件”两步，不通过 URL 参数传数据。</li></ol><p>首次运行由你授予照片、文件权限。有限照片授权时只有授权范围；网页不需要图库全量权限。不要加“获取 URL 内容”或发送网络请求。纯网页共同兜底：普通多选照片，但系统可能转码或剥离 EXIF，且没有一键全年枚举。</p></section>
+<section class="panel"><h2>最小摘要协议 v1</h2><pre>plog-h4-v1,2026,local,2026-01
+date,count
+2026-01-01,12
+2026-01-02,3</pre><p>UTF-8，逗号分隔不带引号，支持 BOM / CRLF。每文件一个年份、时区标记和批次 ID。日期唯一，数量正整数；最多 366 行、5MB，总数最多 1,000 万。相同批次相同内容忽略、冲突拒绝；跨批次重叠日期拒绝。</p><p><code>local</code> 指生成时手机时区，生成全年期间须保持同一时区。网页无法核实 local 实际时区；若已确认系统为上海，可把标记写成 Asia/Shanghai，配方不要求更改设置。不能混用不同口径。</p></section>
+<section class="panel"><h2>为什么没有一键安装</h2><p>本机 Windows，无 iPhone、macOS Shortcuts 或签名环境。iOS 15 起导入文件涉及 Apple 签名，不能把手写 plist 改名 .shortcut 后声称可安装。待授权 iPhone 手动搭建、合成相册实测，再导出签名文件或 iCloud 分享链接，才可提供安装入口。目前只验证了网页协议解析与合成摘要导入。</p><p><a href="https://github.com/pfgithub/scpl/blob/f3ee66584f71020cf074c1b154f80519b2fabe31/docs/actions/findphotos.md">SCPL Find Photos 参考（MIT，旧版）</a> · <a href="https://support.apple.com/guide/shortcuts/welcome/ios">Apple 官方使用手册</a>。旧动作参考不等于现代 iOS 真机结果。</p></section></main></body></html>
